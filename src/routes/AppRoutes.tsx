@@ -3,15 +3,24 @@ import ProtectedRoute from "./ProtectedRoute"
 import RoleBasedRoute from "./RoleBasedRoute"
 
 // import JobsPage from "@/pages/JobsPage"
-import Login from "@/pages/Login"
-import Register from "@/pages/Register"
-import ForgotPassword from "@/pages/ForgotPassword"
-import ResetPassword from "@/pages/ResetPassword"
-import VerifyEmail from "@/pages/VerifyEmail"
+import Login from "../pages/auth/Login"
+import Register from "../pages/auth/Register"
+import ForgotPassword from "../pages/auth/ForgotPassword"
+import ResetPassword from "../pages/auth/ResetPassword"
+import VerifyEmail from "../pages/auth/VerifyEmail"
 
 // import JobSeekerDashboard from "@/pages/JobSeekerDashboard"
 // import EmployerDashboard from "@/pages/EmployerDashboard"
-// import AdminDashboard from "@/pages/AdminDashboard"
+import AdminDashboard from "@/pages/admin/Dashboard"
+import DashboardLayout from "@/components/layout/DashboardLayout"
+import { adminNav } from "@/config/navigation"
+import AdminUsers from "@/pages/admin/Users"
+import AdminEmployers from "@/pages/admin/Employers"
+import AdminJobs from "@/pages/admin/Jobs"
+import AdminApplications from "@/pages/admin/Applications"
+import AdminCategories from "@/pages/admin/Categories"
+import AdminAnalytics from "@/pages/admin/Analytics"
+import AdminSettings from "@/pages/admin/Settings"
 
 function NotFound() {
   return (
@@ -35,23 +44,18 @@ export default function AppRoutes() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
 
-      {/* Must be logged in */}
-      <Route element={<ProtectedRoute />}>
-        {/* Job seeker only */}
-        {/* <Route element={<RoleBasedRoute allowedRoles={["job-seeker"]} />}>
-          <Route path="/dashboard" element={<JobSeekerDashboard />} />
-        </Route> */}
-
-        {/* Employer only */}
-        {/* <Route element={<RoleBasedRoute allowedRoles={["employer"]} />}>
-          <Route path="/employer" element={<EmployerDashboard />} />
-        </Route> */}
-
-        {/* Admin only */}
-        {/* <Route element={<RoleBasedRoute allowedRoles={["admin"]} />}>
-          <Route path="/admin" element={<AdminDashboard />} />
-        </Route> */}
-      </Route>
+   <Route element={<RoleBasedRoute allowedRoles={["admin"]} />}>
+  <Route element={<DashboardLayout navItems={adminNav} />}>
+    <Route path="/admin/dashboard" element={<AdminDashboard />} />
+    <Route path="/admin/users" element={<AdminUsers />} />
+    <Route path="/admin/employers" element={<AdminEmployers />} />
+    <Route path="/admin/jobs" element={<AdminJobs />} />
+    <Route path="/admin/applications" element={<AdminApplications />} />
+    <Route path="/admin/categories" element={<AdminCategories />} />
+    <Route path="/admin/analytics" element={<AdminAnalytics />} />
+    <Route path="/admin/settings" element={<AdminSettings />} />
+  </Route>
+</Route>
 
       <Route path="*" element={<NotFound />} />
     </Routes>

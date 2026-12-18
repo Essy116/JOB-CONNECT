@@ -1,15 +1,16 @@
 import { Navigate, useLocation, useNavigate } from "react-router-dom"
-import LoginForm from "@/components/LoginForm"
+import LoginForm from "@/components/auth/LoginForm"
 import { useAuth } from "@/hooks/useAuth"
-import type { AuthUser, UserRole } from "@/types/auth"
+
+type AuthUser = NonNullable<ReturnType<typeof useAuth>["user"]>
+type UserRole = AuthUser["role"]
 
 const homeByRole: Record<UserRole, string> = {
-  "job-seeker": "/",
-  employer: "/employer",
-  admin: "/admin",
+  "job-seeker": "/job-seeker/dashboard",
+  employer: "/employer/dashboard",
+  admin: "/admin/dashboard",
 }
 
-// Demo accounts (frontend only, remove when the backend exists)
 const demoUsers: Record<string, AuthUser> = {
   "seeker@test.com": { id: "1", fullName: "Jane Wanjiku", email: "seeker@test.com", role: "job-seeker" },
   "employer@test.com": { id: "2", fullName: "Acme Kenya Ltd", email: "employer@test.com", role: "employer" },
@@ -17,7 +18,6 @@ const demoUsers: Record<string, AuthUser> = {
 }
 const DEMO_PASSWORD = "password123"
 
-// Pretends to be the server
 async function fakeLogin(email: string, password: string) {
   await new Promise((resolve) => setTimeout(resolve, 800))
   const user = demoUsers[email.toLowerCase()]

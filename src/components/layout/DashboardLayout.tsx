@@ -1,67 +1,43 @@
-
-import type { ReactNode } from "react";
-
-import Sidebar from "@/components/layout/Sidebar";
-import DashboardHeader from "@/components/layout/DashboardHeader";
+import { useState } from "react"
+import { Outlet } from "react-router-dom"
+import Sidebar from "./Sidebar"
+import DashboardHeader from "./DashboardHeader"
+import type { NavItem } from "@/config/navigation"
 
 interface DashboardLayoutProps {
-  children: ReactNode;
-  role: "job-seeker" | "employer" | "admin";
-  userName: string;
-  userEmail: string;
-  userImage?: string;
-  unreadCount?: number;
-  sidebarOpen: boolean;
-  onSidebarToggle: () => void;
-  onProfileClick: () => void;
-  onSettingsClick: () => void;
-  onLogout: () => void;
+  navItems: NavItem[]
 }
 
-const DashboardLayout = ({
-  children,
-  role,
-  userName,
-  userEmail,
-  userImage,
-  unreadCount = 0,
-  sidebarOpen,
-  onSidebarToggle,
-  onProfileClick,
-  onSettingsClick,
-  onLogout,
-}: DashboardLayoutProps) => {
+export default function DashboardLayout({ navItems }: DashboardLayoutProps) {
+  const [menuOpen, setMenuOpen] = useState(false)
+
   return (
-    <div className="flex min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-muted/40">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 hidden w-60 md:block">
+        <Sidebar navItems={navItems} />
+      </aside>
 
-      {/* Sidebar */}
-      <Sidebar
-        role={role}
-        open={sidebarOpen}
-        onClose={onSidebarToggle}
-      />
+      {/* Mobile sidebar */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="absolute inset-y-0 left-0 w-60">
+            <Sidebar navItems={navItems} onNavigate={() => setMenuOpen(false)} />
+          </aside>
+        </div>
+      )}
 
-      {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-
-        <DashboardHeader
-          userName={userName}
-          userEmail={userEmail}
-          userImage={userImage}
-          unreadCount={unreadCount}
-          onProfileClick={onProfileClick}
-          onSettingsClick={onSettingsClick}
-          onLogout={onLogout}
-          onMenuClick={onSidebarToggle}
-        />
-
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-          {children}
+      <div className="md:pl-60">
+        <DashboardHeader onMenuClick={() => setMenuOpen(true)} />
+        <main className="mx-auto max-w-6xl p-4 md:p-6">
+          <Outlet />
         </main>
-
       </div>
     </div>
-  );
-};
-
-export default DashboardLayout;
+  )
+}

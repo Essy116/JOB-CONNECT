@@ -1,76 +1,33 @@
+import type { ReactNode } from "react"
 
-import type { ReactNode } from "react";
-import { BriefcaseBusiness, CheckCircle } from "lucide-react";
-
-interface AuthLayoutProps {
-  children: ReactNode;
-}
-
-const AuthLayout = ({ children }: AuthLayoutProps) => {
+export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen grid lg:grid-cols-2">
+    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      {/* Brand panel (hidden on small screens) */}
+      <aside className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
+        <span className="text-lg font-bold">JobConnect</span>
 
-      {/* Branding Section */}
-      <section className="hidden lg:flex flex-col justify-between bg-primary p-12 text-primary-foreground">
-
-        <div className="flex items-center gap-3">
-          <BriefcaseBusiness size={32} />
-          <span className="text-2xl font-bold">
-            JobConnect
-          </span>
-        </div>
-
-        <div className="max-w-lg space-y-6">
+        <div className="max-w-md space-y-4">
           <h1 className="text-4xl font-bold leading-tight">
-            Build your future with the right opportunity.
+            Your next job, or your next hire.
           </h1>
-
-          <p className="text-primary-foreground/80">
-            Connect with employers, discover opportunities
-            and take the next step in your career.
+          <p className="text-sm text-primary-foreground/80">
+            Job seekers track applications. Employers manage openings and
+            candidates.
           </p>
-
-          <div className="space-y-4">
-            {[
-              "Discover opportunities",
-              "Manage your applications",
-              "Connect with employers",
-            ].map((item) => (
-              <div key={item} className="flex items-center gap-3">
-                <CheckCircle size={20} />
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
         </div>
 
-        <p className="text-sm text-primary-foreground/70">
-          © {new Date().getFullYear()} JobConnect. All rights reserved.
-        </p>
-
-      </section>
-
-      {/* Authentication Content */}
-      <section className="flex items-center justify-center bg-background p-6">
-
-        <div className="w-full max-w-md">
-
-          {/* Mobile Branding */}
-          <div className="mb-8 flex items-center justify-center gap-2 lg:hidden">
-            <BriefcaseBusiness size={28} />
-            <span className="text-xl font-bold">
-              JobConnect
-            </span>
-          </div>
-
-          {children}
-
+        <div className="flex items-center" aria-hidden="true">
+          <span className="h-12 w-12 rounded-full bg-amber-400" />
+          <span className="h-0.5 w-16 bg-amber-400" />
+          <span className="h-12 w-12 rounded-full border-2 border-amber-400" />
         </div>
+      </aside>
 
-      </section>
-
-    </main>
-  );
-};
-
-export default AuthLayout;
+      {/* Form side */}
+      <main className="flex items-center justify-center bg-background p-6">
+        <div className="w-full max-w-sm">{children}</div>
+      </main>
+    </div>
+  )
+}

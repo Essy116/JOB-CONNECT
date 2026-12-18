@@ -1,6 +1,7 @@
-import { Navigate, Outlet } from "react-router-dom"
+import { Navigate, Outlet, useLocation } from "react-router-dom"
+// import { useAuth } from "@/hooks/useAuth"
 import { useAuth } from "@/hooks/useAuth"
-import type { UserRole } from "@/types/auth"
+type UserRole = NonNullable<ReturnType<typeof useAuth>["user"]>["role"]
 
 const homeByRole: Record<UserRole, string> = {
   "job-seeker": "/dashboard",
@@ -13,11 +14,20 @@ interface RoleBasedRouteProps {
 }
 
 export default function RoleBasedRoute({ allowedRoles }: RoleBasedRouteProps) {
-  const { user } = useAuth()
+  const { user, isAuthenticated, isLoading } = useAuth()
+  const location = useLocation()
 
-  if (!user) return <Navigate to="/login" replace />
+  // Wait for the saved login to be restored, otherwise a refresh sends you away
+  if (isLoading) {
+    return <p className="p-6 text-muted-foreground">Loading...</p>
+  }
 
-  // Logged in but wrong area: send them to their own home, not a dead end
+  // Not logged in: go to login and remember where they were headed
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  }
+
+  // Logged in but wrong area: send them to their own home
   if (!allowedRoles.includes(user.role)) {
     return <Navigate to={homeByRole[user.role]} replace />
   }

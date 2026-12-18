@@ -1,5 +1,4 @@
 import { useState, type ComponentProps } from "react"
-import { Eye, EyeOff, Lock } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
@@ -10,19 +9,17 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
 
   return (
     <div className="relative">
-      <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type={visible ? "text" : "password"}
-        className={cn("pl-9 pr-10", className)}
+        className={cn("pr-16", className)}
         {...props}
       />
       <button
         type="button"
-        onClick={() => setVisible((prev) => !prev)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-        aria-label={visible ? "Hide password" : "Show password"}
+        onClick={() => setVisible((v) => !v)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground hover:text-foreground"
       >
-        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        {visible ? "Hide" : "Show"}
       </button>
     </div>
   )

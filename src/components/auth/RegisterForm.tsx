@@ -1,61 +1,55 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import {
-  Briefcase,
-  Building2,
-  Mail,
-  User,
-  UserSearch,
-  Loader2,
-} from "lucide-react"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
-import { PasswordInput } from "@/components/PasswordInput"
-import { cn } from "@/lib/utils"
+import AuthLayout from "@/components/layout/AuthLayout"
+import { PasswordInput } from "./PasswordInput"
+import RoleSelector, { type Role } from "./RoleSelector"
 
-type Role = "JOB_SEEKER" | "EMPLOYER"
+export interface RegisterData {
+  role: Role
+  fullName: string
+  email: string
+  companyName?: string
+  password: string
+}
 
-type FormErrors = Partial<
-  Record<
-    "fullName" | "email" | "companyName" | "password" | "confirmPassword",
-    string
-  >
->
+interface RegisterFormProps {
+  onSubmit: (data: RegisterData) => Promise<void>
+}
 
-const roles: { value: Role; label: string; description: string; icon: typeof User }[] = [
-  {
-    value: "JOB_SEEKER",
-    label: "Job Seeker",
-    description: "Find and apply for jobs",
-    icon: UserSearch,
-  },
-  {
-    value: "EMPLOYER",
-    label: "Employer",
-    description: "Post jobs and hire talent",
-    icon: Building2,
-  },
-]
+type Field =
+  | "fullName"
+  | "email"
+  | "companyName"
+  | "password"
+  | "confirmPassword"
+  | "terms"
+type FormErrors = Partial<Record<Field, string>>
 
-export default function RegisterPage() {
-  const [role, setRole] = useState<Role>("JOB_SEEKER")
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null
+  return <p className="text-xs text-destructive">{message}</p>
+}
+
+const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
+  const [role, setRole] = useState<Role>("job-seeker")
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
   const [companyName, setCompanyName] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const [agreed, setAgreed] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
   const [serverError, setServerError] = useState("")
   const [loading, setLoading] = useState(false)
+
+  // Clear one field's error as soon as the user edits it
+  function clearError(field: Field) {
+    setErrors((prev) => ({ ...prev, [field]: undefined }))
+  }
 
   function validate(): FormErrors {
     const next: FormErrors = {}
@@ -63,9 +57,10 @@ export default function RegisterPage() {
     if (!fullName.trim()) next.fullName = "Full name is required."
 
     if (!email.trim()) next.email = "Email is required."
-    else if (!/^\S+@\S+\.\S+$/.test(email)) next.email = "Enter a valid email address."
+    else if (!/^\S+@\S+\.\S+$/.test(email.trim()))
+      next.email = "Enter a valid email address."
 
-    if (role === "EMPLOYER" && !companyName.trim())
+    if (role === "employer" && !companyName.trim())
       next.companyName = "Company name is required."
 
     if (!password) next.password = "Password is required."
@@ -77,10 +72,12 @@ export default function RegisterPage() {
     if (confirmPassword !== password)
       next.confirmPassword = "Passwords do not match."
 
+    if (!agreed) next.terms = "You must agree to continue."
+
     return next
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setServerError("")
 
@@ -90,195 +87,173 @@ export default function RegisterPage() {
 
     setLoading(true)
     try {
-      // TODO: replace with your Axios call to POST /api/auth/register
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      console.log("Registering", {
+      await onSubmit({
         role,
-        fullName,
-        email,
-        companyName: role === "EMPLOYER" ? companyName : undefined,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        companyName: role === "employer" ? companyName.trim() : undefined,
         password,
       })
-    } catch {
-      setServerError("Could not create your account. Please try again.")
+    } catch (err) {
+      setServerError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not create your account. Please try again."
+      )
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-2 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Briefcase className="h-6 w-6" />
+    <AuthLayout>
+      <div className="space-y-1">
+        <h2 className="text-2xl font-bold">Create your account</h2>
+        <p className="text-sm text-muted-foreground">
+          Tell us how you'll use JobConnect.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+        {serverError && (
+          <div
+            role="alert"
+            className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          >
+            {serverError}
           </div>
-          <CardTitle className="text-2xl">Create your account</CardTitle>
-          <CardDescription>Join JobConnect in a minute</CardDescription>
-        </CardHeader>
+        )}
 
-        <form onSubmit={handleSubmit} noValidate>
-          <CardContent className="space-y-4">
-            {serverError && (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
-                {serverError}
-              </div>
-            )}
+        <RoleSelector value={role} onChange={setRole} />
 
-            {/* Role picker */}
-            <div className="space-y-2">
-              <Label>I am a...</Label>
-              <div className="grid grid-cols-2 gap-3">
-                {roles.map((r) => {
-                  const Icon = r.icon
-                  const selected = role === r.value
-                  return (
-                    <button
-                      key={r.value}
-                      type="button"
-                      onClick={() => setRole(r.value)}
-                      aria-pressed={selected}
-                      className={cn(
-                        "flex flex-col items-center gap-1 rounded-lg border p-3 text-center transition-colors",
-                        selected
-                          ? "border-primary bg-primary/5 ring-1 ring-primary"
-                          : "hover:bg-muted"
-                      )}
-                    >
-                      <Icon
-                        className={cn(
-                          "h-5 w-5",
-                          selected ? "text-primary" : "text-muted-foreground"
-                        )}
-                      />
-                      <span className="text-sm font-medium">{r.label}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {r.description}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+        <div className="space-y-2">
+          <Label htmlFor="fullName">Full name</Label>
+          <Input
+            id="fullName"
+            placeholder="Your name"
+            value={fullName}
+            onChange={(e) => {
+              setFullName(e.target.value)
+              clearError("fullName")
+            }}
+            autoComplete="name"
+            aria-invalid={!!errors.fullName}
+          />
+          <FieldError message={errors.fullName} />
+        </div>
 
-            {/* Full name */}
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Full name</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="fullName"
-                  placeholder="Jane Wanjiku"
-                  className="pl-9"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  autoComplete="name"
-                  aria-invalid={!!errors.fullName}
-                />
-              </div>
-              {errors.fullName && (
-                <p className="text-sm text-destructive">{errors.fullName}</p>
-              )}
-            </div>
+        {role === "employer" && (
+          <div className="space-y-2">
+            <Label htmlFor="companyName">Company name</Label>
+            <Input
+              id="companyName"
+              placeholder="Acme Kenya Ltd"
+              value={companyName}
+              onChange={(e) => {
+                setCompanyName(e.target.value)
+                clearError("companyName")
+              }}
+              autoComplete="organization"
+              aria-invalid={!!errors.companyName}
+            />
+            <FieldError message={errors.companyName} />
+          </div>
+        )}
 
-            {/* Company name (employers only) */}
-            {role === "EMPLOYER" && (
-              <div className="space-y-2">
-                <Label htmlFor="companyName">Company name</Label>
-                <div className="relative">
-                  <Building2 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="companyName"
-                    placeholder="Acme Kenya Ltd"
-                    className="pl-9"
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    autoComplete="organization"
-                    aria-invalid={!!errors.companyName}
-                  />
-                </div>
-                {errors.companyName && (
-                  <p className="text-sm text-destructive">{errors.companyName}</p>
-                )}
-              </div>
-            )}
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="name@example.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              clearError("email")
+            }}
+            autoComplete="email"
+            aria-invalid={!!errors.email}
+          />
+          <FieldError message={errors.email} />
+        </div>
 
-            {/* Email */}
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  className="pl-9"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  aria-invalid={!!errors.email}
-                />
-              </div>
-              {errors.email && (
-                <p className="text-sm text-destructive">{errors.email}</p>
-              )}
-            </div>
+        <div className="space-y-2">
+          <Label htmlFor="password">Password</Label>
+          <PasswordInput
+            id="password"
+            placeholder="At least 8 characters"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              clearError("password")
+            }}
+            autoComplete="new-password"
+            aria-invalid={!!errors.password}
+          />
+          <FieldError message={errors.password} />
+        </div>
 
-            {/* Password */}
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <PasswordInput
-                id="password"
-                placeholder="At least 8 characters"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password"
-                aria-invalid={!!errors.password}
-              />
-              {errors.password && (
-                <p className="text-sm text-destructive">{errors.password}</p>
-              )}
-            </div>
+        <div className="space-y-2">
+          <Label htmlFor="confirmPassword">Confirm password</Label>
+          <PasswordInput
+            id="confirmPassword"
+            placeholder="Type it again"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value)
+              clearError("confirmPassword")
+            }}
+            autoComplete="new-password"
+            aria-invalid={!!errors.confirmPassword}
+          />
+          <FieldError message={errors.confirmPassword} />
+        </div>
 
-            {/* Confirm password */}
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm password</Label>
-              <PasswordInput
-                id="confirmPassword"
-                placeholder="Repeat your password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                aria-invalid={!!errors.confirmPassword}
-              />
-              {errors.confirmPassword && (
-                <p className="text-sm text-destructive">
-                  {errors.confirmPassword}
-                </p>
-              )}
-            </div>
-          </CardContent>
-
-          <CardFooter className="mt-6 flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating account...
-                </>
-              ) : (
-                "Create account"
-              )}
-            </Button>
-            <p className="text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
-              <Link to="/login" className="text-primary hover:underline">
-                Sign in
+        <div className="space-y-1">
+          <label className="flex items-start gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => {
+                setAgreed(e.target.checked)
+                clearError("terms")
+              }}
+              className="mt-0.5 accent-primary"
+            />
+            <span>
+              I agree to the{" "}
+              <Link to="/terms" className="font-medium text-foreground underline">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link to="/privacy" className="font-medium text-foreground underline">
+                Privacy Policy
               </Link>
-            </p>
-          </CardFooter>
-        </form>
-      </Card>
-    </div>
+            </span>
+          </label>
+          <FieldError message={errors.terms} />
+        </div>
+
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Creating account...
+            </>
+          ) : (
+            "Create account"
+          )}
+        </Button>
+
+        <p className="text-center text-xs text-muted-foreground">
+          Already have an account?{" "}
+          <Link to="/login" className="font-medium text-primary hover:underline">
+            Sign in
+          </Link>
+        </p>
+      </form>
+    </AuthLayout>
   )
 }
+
+export default RegisterForm
